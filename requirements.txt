@@ -1,0 +1,19 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# requirements.txt  —  BE_1 Airflow project
+# Base image: apache/airflow:3.2.0
+#
+# Only list packages NOT already bundled in the base image.
+# Do NOT re-install apache-airflow or its bundled providers here —
+# doing so causes provider/core version drift and ImportErrors.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Databricks provider + SDK (used in orchestrate.py and future ingest_cdc task)
+apache-airflow-providers-databricks>=7.0.0
+databricks-sdk>=0.20.0
+
+# dbt (dbt-databricks pulls dbt-core as a dependency — no need to list separately)
+dbt-databricks>=1.9.0
+
+# Used in Scheme_table_creation scripts (create_schema_tables.py, load_data_to_db.py)
+psycopg[binary]>=3.1.0
+python-dotenv>=1.0.0

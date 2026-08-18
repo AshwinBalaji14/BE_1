@@ -1,0 +1,10 @@
+create source postgresql here it was ghost 
+test connection 
+ingest data 
+data bricks 
+create catlog + schema
+
+create pipeline connect db 
+
+crete data ingest pinline
+
