@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: fact_orders
+    description: >
+      Order-line grain fact table. One row per order_item_id. Joins obt_b to
+      each SCD2 dimension snapshot as-of order_timestamp, so customer_sk /
+      product_sk / store_sk / employee_sk reflect what that entity looked
+      like when the order happened, not its current state. total_amount is
+      an order-header measure and repeats across every line item of the
+      same order — see the model's leading comment before aggregating it.
+    columns:
+      - name: order_item_id
+        description: Line-item grain key. One row per order_item_id.
+        data_tests:
+          - not_null
+          - unique
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: customer_sk
+        description: >
+          Point-in-time surrogate key into dim_customers (dbt_scd_id). Can be
+          null if order_timestamp predates the earliest snapshot version for
+          that customer — see test_fact_orders_dimension_match.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: dbt_scd_id
+      - name: product_sk
+        description: Point-in-time surrogate key into dim_products (dbt_scd_id).
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: dbt_scd_id
+      - name: store_sk
+        description: Point-in-time surrogate key into dim_stores (dbt_scd_id).
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_stores')
+                field: dbt_scd_id
+      - name: employee_sk
+        description: Point-in-time surrogate key into dim_employees (dbt_scd_id).
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_employees')
+                field: dbt_scd_id

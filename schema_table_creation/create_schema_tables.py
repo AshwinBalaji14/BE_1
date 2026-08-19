@@ -95,7 +95,39 @@ CREATE TABLE IF NOT EXISTS raw.order_items (
     updated_timestamp  TIMESTAMP,
     is_active      CHAR(1)
 );
+
+-- ── updated_timestamp trigger ──
+-- The CDC/incremental layers (bronze connector, silver_t) use updated_timestamp
+-- as a high-water-mark cursor: they only pick up rows where updated_timestamp is
+-- STRICTLY GREATER than the highest value already seen. If a caller sets this
+-- column by hand (or leaves it coarse/date-only), two updates can end up with an
+-- equal or out-of-order value and the second one gets silently skipped downstream
+-- — see the customer_id=522 incident where a manual UPDATE used a timestamp
+-- earlier than a prior (test) value already ingested into bronze.
+--
+-- Fix: never trust the caller to supply this column. A BEFORE UPDATE trigger
+-- overwrites it with clock_timestamp() (microsecond precision, monotonically
+-- increasing) on every update, on every raw table, no exceptions.
+CREATE OR REPLACE FUNCTION raw.set_updated_timestamp()
+RETURNS TRIGGER AS $trigger$
+BEGIN
+    NEW.updated_timestamp := clock_timestamp();
+    RETURN NEW;
+END;
+$trigger$ LANGUAGE plpgsql;
 """
+
+TRIGGER_TABLES = ("customers", "stores", "products", "employees", "orders", "order_items")
+
+TRIGGER_SQL = "\n".join(
+    f"""
+DROP TRIGGER IF EXISTS trg_set_updated_timestamp ON raw.{table};
+CREATE TRIGGER trg_set_updated_timestamp
+BEFORE UPDATE ON raw.{table}
+FOR EACH ROW EXECUTE FUNCTION raw.set_updated_timestamp();
+"""
+    for table in TRIGGER_TABLES
+)
 
 
 def main():
@@ -104,10 +136,12 @@ def main():
 
     with conn.cursor() as cur:
         cur.execute(DDL_SQL)
+        cur.execute(TRIGGER_SQL)
 
     conn.commit()
     conn.close()
     print("✓ Schema 'raw' and all tables created successfully.")
+    print("✓ updated_timestamp trigger installed on all raw tables.")
 
 
 if __name__ == "__main__":

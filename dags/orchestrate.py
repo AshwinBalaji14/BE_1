@@ -73,7 +73,7 @@ def orchestrate():
     gold_ephermeral = BashOperator(
         task_id='gold_ephermeral',
         cwd='/opt/airflow/DBT_BE_1',
-        bash_command='dbt run --select gold/ephermeral'
+        bash_command='dbt run --select gold.ephermeral'
     )
 
     gold_dimensions = BashOperator(
@@ -85,7 +85,7 @@ def orchestrate():
     gold_facts = BashOperator(
         task_id='gold_facts',
         cwd='/opt/airflow/DBT_BE_1',
-        bash_command='dbt run --select gold/fact'
+        bash_command='dbt run --select gold.fact'
     )
 # ingest_cdc()
     ingest_cdc() >> clean_target() >> source_freshness() >> silver_technical >> silver_technical_tests  >> silver_business >> silver_business_tests >> gold_ephermeral >> gold_dimensions >> gold_facts
